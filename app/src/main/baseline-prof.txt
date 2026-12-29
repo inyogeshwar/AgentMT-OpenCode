@@ -1,0 +1,6 @@
+# AgentMT baseline profile.
+# Ahead-of-time compiles AgentMT's own code on install (Play, or ProfileInstaller for sideloaded APKs),
+# so the first launches, the chat list and streaming replies run compiled code instead of the interpreter/JIT.
+# Compose, Material3, Room, OkHttp and coroutines ship their own profiles, merged in by AGP.
+HSPLcom/inyogeshwar/agentmt/**->**(**)**
+Lcom/inyogeshwar/agentmt/**;

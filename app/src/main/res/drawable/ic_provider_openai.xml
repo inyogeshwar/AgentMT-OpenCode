@@ -1,0 +1,17 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="38dp"
+    android:height="38dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <!-- OpenAI mark: clean monochrome hexagonal knot on dark tile -->
+    <path
+        android:fillColor="#111114"
+        android:pathData="M7,0L25,0A7,7 0,0 1,32 7L32,25A7,7 0,0 1,25 32L7,32A7,7 0,0 1,0 25L0,7A7,7 0,0 1,7 0Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M16,6.8A4.2,4.2 0,0 1,20.2 11L20.2,16M24,11.4A4.2,4.2 0,0 1,22.4 17.1L18.1,19.6M24,20.6A4.2,4.2 0,0 1,18.2 22.1L13.9,19.6M16,25.2A4.2,4.2 0,0 1,11.8 21L11.8,16M8,20.6A4.2,4.2 0,0 1,9.6 14.9L13.9,12.4M8,11.4A4.2,4.2 0,0 1,13.8 9.9L18.1,12.4"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

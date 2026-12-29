@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:name="mark" android:pivotX="54" android:pivotY="54" android:scaleX="0.8" android:scaleY="0.8">
+        <path android:name="orbit" android:pathData="M83.544,48.791 A30,30 0 1,1 59.209,24.456" android:strokeColor="#FFFFFFFF" android:strokeWidth="6.5" android:strokeLineCap="round" android:fillColor="#00000000"/>
+        <path android:name="chevron" android:pathData="M40,43 L51,54 L40,65" android:strokeColor="#FFFFFFFF" android:strokeWidth="6.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+        <path android:name="cursor" android:pathData="M56,65 L68,65" android:strokeColor="#FFFFFFFF" android:strokeWidth="6.5" android:strokeLineCap="round" android:fillColor="#00000000"/>
+        <group android:name="sparkGroup" android:pivotX="75.213" android:pivotY="32.787">
+            <path android:name="spark" android:pathData="M75.213,22.287 Q77.523,30.477 85.713,32.787 Q77.523,35.097 75.213,43.287 Q72.903,35.097 64.713,32.787 Q72.903,30.477 75.213,22.287Z" android:fillColor="#FFFFFFFF"/>
+        </group>
+    </group>
+</vector>

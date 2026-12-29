@@ -1,0 +1,39 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="38dp"
+    android:height="38dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <!-- OmniRoute mark: crimson gradient tile with central node routed to 6 outer nodes. -->
+    <path android:pathData="M6,0L26,0A6,6 0,0 1,32 6L32,26A6,6 0,0 1,26 32L6,32A6,6 0,0 1,0 26L0,6A6,6 0,0 1,6 0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="32"
+                android:endY="32"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item
+                    android:color="#FFE54D5E"
+                    android:offset="0" />
+                <item
+                    android:color="#FFC93D4E"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Connection lines -->
+    <path
+        android:pathData="M16,13L8,8M16,13L24,8M16,19L8,24M16,19L24,24M16,13L16,5M16,19L16,27"
+        android:strokeWidth="1.2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <!-- Central node -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M16,13A3,3 0,1 1,15.99 13Z" />
+    <!-- Outer nodes -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8,6A2,2 0,1 1,7.99 6ZM24,6A2,2 0,1 1,23.99 6ZM8,22A2,2 0,1 1,7.99 22ZM24,22A2,2 0,1 1,23.99 22ZM16,3.5A1.5,1.5 0,1 1,15.99 3.5ZM16,25.5A1.5,1.5 0,1 1,15.99 25.5Z" />
+</vector>

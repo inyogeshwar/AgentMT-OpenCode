@@ -1,0 +1,13 @@
+{
+  "name": "agentmt-pc",
+  "version": "0.12.0",
+  "description": "AgentMT PC companion: lets the AgentMT Android app run commands and edit files on this computer over the LAN",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "agentmt-pc": "agentmt-pc.mjs" },
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node agentmt-pc.mjs",
+    "check": "node --check agentmt-pc.mjs"
+  }
+}

@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="38dp"
+    android:height="38dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <!-- Anthropic mark: warm terracotta-clay tile with crisp stylized A -->
+    <path
+        android:fillColor="#D97757"
+        android:pathData="M7,0L25,0A7,7 0,0 1,32 7L32,25A7,7 0,0 1,25 32L7,32A7,7 0,0 1,0 25L0,7A7,7 0,0 1,7 0Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M18.6,8.5L24.5,23.5L21.3,23.5L20.1,20.2L14.5,20.2L13.3,23.5L10.1,23.5L16,8.5ZM17.3,12.1L15.4,17.6L19.2,17.6Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10.4,8.5L13.4,8.5L7.6,23.5L4.6,23.5Z" />
+</vector>

@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="38dp"
+    android:height="38dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <!-- DeepSeek mark: royal blue tile with stylized white wave/fin -->
+    <path
+        android:fillColor="#4D6BFE"
+        android:pathData="M7,0L25,0A7,7 0,0 1,32 7L32,25A7,7 0,0 1,25 32L7,32A7,7 0,0 1,0 25L0,7A7,7 0,0 1,7 0Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7.5,17.5C8.5,11.5 13.5,9 18.5,10C21.2,10.5 23.2,12 24.5,13.2C23.8,15.5 22.8,16.8 21.5,17.2C21.2,20.2 18.5,22.8 14.5,22.8C10.8,22.8 8.3,20.5 7.5,17.5Z" />
+    <path
+        android:fillColor="#4D6BFE"
+        android:pathData="M18.6,14.5A1.2,1.2 0,1 1,18.59 14.5Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7.5,17.5L5.2,13.8L9.2,14.4Z" />
+</vector>

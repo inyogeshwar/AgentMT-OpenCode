@@ -1,0 +1,24 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="38dp"
+    android:height="38dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <!-- OpenRouter mark: slate-indigo tile with clean split-route arrow -->
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M7,0L25,0A7,7 0,0 1,32 7L32,25A7,7 0,0 1,25 32L7,32A7,7 0,0 1,0 25L0,7A7,7 0,0 1,7 0Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M6.5,16L12,16C15,16 15,10 19.5,10L24,10M12,16C15,16 15,22 19.5,22L24,22"
+        android:strokeWidth="2.4"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M21.5,7.2L24.5,10L21.5,12.8M21.5,19.2L24.5,22L21.5,24.8"
+        android:strokeWidth="2.2"
+        android:strokeColor="#FF818CF8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

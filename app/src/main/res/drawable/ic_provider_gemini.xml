@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="38dp"
+    android:height="38dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <!-- Google Gemini mark: deep navy tile with 4-point gradient spark -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M7,0L25,0A7,7 0,0 1,32 7L32,25A7,7 0,0 1,25 32L7,32A7,7 0,0 1,0 25L0,7A7,7 0,0 1,7 0Z" />
+    <path android:pathData="M16,5.5C16.6,12.4 19.6,15.4 26.5,16C19.6,16.6 16.6,19.6 16,26.5C15.4,19.6 12.4,16.6 5.5,16C12.4,15.4 15.4,12.4 16,5.5Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="26"
+                android:endY="26"
+                android:startX="6"
+                android:startY="6"
+                android:type="linear">
+                <item
+                    android:color="#FF4285F4"
+                    android:offset="0" />
+                <item
+                    android:color="#FF9B72CB"
+                    android:offset="0.55" />
+                <item
+                    android:color="#FFD96570"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
