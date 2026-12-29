@@ -69,6 +69,7 @@ class OpenCodeManager(
     val liveModels: StateFlow<List<OpenCodeProviderModel>> = _liveModels.asStateFlow()
 
     @Volatile private var process: Process? = null
+    @Volatile private var serverIsV2: Boolean = true
     private val sessionMap = ConcurrentHashMap<String, String>() // AgentMT sessionId -> OpenCode sessionId
 
     private fun baseUrl(): String = "http://127.0.0.1:${settings.state.value.openCodePort}"
@@ -103,12 +104,14 @@ class OpenCodeManager(
 
     fun refreshStatus() {
         scope.launch {
-            if (process?.isAlive == true) {
-                val h = client.health(baseUrl(), authHeader)
-                if (h.healthy) {
-                    _status.value = OpenCodeStatus.Running(settings.state.value.openCodePort, h.version)
-                    return@launch
+            val h = client.health(baseUrl(), authHeader)
+            if (h.healthy) {
+                serverIsV2 = h.isV2
+                _status.value = OpenCodeStatus.Running(settings.state.value.openCodePort, h.version)
+                scope.launch {
+                    _liveModels.value = client.listModels(baseUrl(), authHeader, isV2 = h.isV2)
                 }
+                return@launch
             }
             _status.value = if (isInstalled()) OpenCodeStatus.Stopped else OpenCodeStatus.NotInstalled
         }
@@ -164,8 +167,9 @@ class OpenCodeManager(
         val dataDir = File(home, ".local/share/opencode").apply { mkdirs() }
 
         val authRoot = JSONObject()
-        val providerObj = JSONObject()
+        val providersObj = JSONObject()
         val providers = db.providers().list().filter { it.enabled }
+        val keysToConnect = ArrayList<Pair<String, String>>()
 
         for (p in providers) {
             val rawKey = vault.get(p.id)?.trim().orEmpty()
@@ -175,61 +179,83 @@ class OpenCodeManager(
             }
             if (rawKey.isNotBlank()) {
                 authRoot.put(mappedId, JSONObject().put("type", "api").put("key", rawKey))
+                keysToConnect += mappedId to rawKey
             }
             val modelsJson = JSONObject()
             p.models.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.forEach { m ->
-                modelsJson.put(m, JSONObject().put("name", m))
+                modelsJson.put(m, JSONObject().put("name", m).put("modelID", m))
             }
-            val opts = JSONObject().apply {
+            val settingsObj = JSONObject().apply {
                 if (p.baseUrl.isNotBlank()) put("baseURL", p.baseUrl.trimEnd('/'))
                 if (rawKey.isNotBlank()) put("apiKey", rawKey)
             }
-            val npmPkg = when {
-                p.kind == "anthropic" -> "@ai-sdk/anthropic"
-                p.id == "gemini" || p.id == "google" -> "@ai-sdk/google"
-                p.id == "openai" -> "@ai-sdk/openai"
-                p.id == "openrouter" -> "@openrouter/ai-sdk-provider"
-                else -> "@ai-sdk/openai-compatible"
+            val pkg = when {
+                p.kind == "anthropic" -> "@opencode/ai/providers/anthropic"
+                p.id == "gemini" || p.id == "google" -> "@opencode/ai/providers/google"
+                p.id == "openai" -> "@opencode/ai/providers/openai"
+                p.id == "openrouter" -> "@opencode/ai/providers/openrouter"
+                p.id == "xai" || p.id == "grok" -> "@opencode/ai/providers/xai"
+                else -> "@opencode/ai/providers/openai-compatible"
             }
             if (p.id != "opencode") {
-                providerObj.put(
+                providersObj.put(
                     mappedId,
                     JSONObject()
-                        .put("npm", npmPkg)
+                        .put("package", pkg)
                         .put("name", p.name)
-                        .put("options", opts)
+                        .put("settings", settingsObj)
                         .apply { if (modelsJson.length() > 0) put("models", modelsJson) }
                 )
             }
         }
 
-        val mcpObj = JSONObject()
+        val mcpServersObj = JSONObject()
         db.mcp().enabled().forEach { srv ->
             if (srv.url.startsWith("http", ignoreCase = true)) {
                 val headers = JSONObject()
                 vault.get("mcp:${srv.id}")?.takeIf { it.isNotBlank() }?.let { headers.put("Authorization", "Bearer $it") }
-                mcpObj.put(
+                mcpServersObj.put(
                     srv.name.replace(Regex("[^A-Za-z0-9_-]"), "_"),
-                    JSONObject().put("type", "remote").put("url", srv.url).put("enabled", true)
+                    JSONObject().put("type", "remote").put("url", srv.url)
                         .apply { if (headers.length() > 0) put("headers", headers) }
                 )
             }
         }
 
+        val permRules = JSONArray().apply {
+            when (settings.state.value.approvalMode) {
+                ApprovalMode.AutoAll -> {
+                    put(JSONObject().put("action", "*").put("resource", "*").put("effect", "allow"))
+                }
+                ApprovalMode.AutoEdits -> {
+                    put(JSONObject().put("action", "edit").put("resource", "*").put("effect", "allow"))
+                    put(JSONObject().put("action", "write").put("resource", "*").put("effect", "allow"))
+                    put(JSONObject().put("action", "shell").put("resource", "*").put("effect", "ask"))
+                    put(JSONObject().put("action", "bash").put("resource", "*").put("effect", "ask"))
+                }
+                else -> {
+                    put(JSONObject().put("action", "*").put("resource", "*").put("effect", "ask"))
+                }
+            }
+        }
+
         val opencodeJson = JSONObject().apply {
             put("\$schema", "https://opencode.ai/config.json")
-            if (providerObj.length() > 0) put("provider", providerObj)
-            if (mcpObj.length() > 0) put("mcp", mcpObj)
-            val perm = when (settings.state.value.approvalMode) {
-                ApprovalMode.AutoAll -> "allow"
-                ApprovalMode.AutoEdits -> JSONObject().put("edit", "allow").put("bash", "ask")
-                else -> "ask"
-            }
-            put("permission", perm)
+            if (providersObj.length() > 0) put("providers", providersObj)
+            if (mcpServersObj.length() > 0) put("mcp", JSONObject().put("servers", mcpServersObj))
+            put("permissions", permRules)
         }
 
         File(cfgDir, "opencode.json").writeText(opencodeJson.toString(2))
         File(dataDir, "auth.json").writeText(authRoot.toString(2))
+
+        // If v2 server is already running, push credentials to runtime integration store too
+        if (process?.isAlive == true && serverIsV2 && keysToConnect.isNotEmpty()) {
+            val base = baseUrl()
+            for ((pid, key) in keysToConnect) {
+                client.connectIntegrationKey(base, authHeader, pid, key)
+            }
+        }
 
         // Sync enabled AgentMT skills into ~/.config/opencode/skills/
         val skillsRoot = File(cfgDir, "skills").apply { mkdirs() }
@@ -244,7 +270,9 @@ class OpenCodeManager(
     }
 
     suspend fun ensureRunning(): Boolean {
-        if (process?.isAlive == true && client.health(baseUrl(), authHeader).healthy) {
+        val h = client.health(baseUrl(), authHeader)
+        if (h.healthy) {
+            serverIsV2 = h.isV2
             return true
         }
         return startServerSync()
@@ -269,6 +297,7 @@ class OpenCodeManager(
             export PATH="${'$'}HOME/.opencode/bin:/usr/local/bin:/usr/bin:/bin:${'$'}PATH"
             export OPENCODE_SERVER_PASSWORD="$password"
             export OPENCODE_PASSWORD="$password"
+            pkill -f "opencode serve" >/dev/null 2>&1 || true
             BIN=${'$'}(command -v opencode || echo "${'$'}HOME/.opencode/bin/opencode")
             exec "${'$'}BIN" serve --hostname 127.0.0.1 --port $port
         """.trimIndent()
@@ -300,9 +329,11 @@ class OpenCodeManager(
             }
             val h = client.health(baseUrl(), authHeader)
             if (h.healthy) {
+                serverIsV2 = h.isV2
                 _status.value = OpenCodeStatus.Running(port, h.version)
                 scope.launch {
-                    _liveModels.value = client.listModels(baseUrl(), authHeader)
+                    runCatching { syncConfig() }
+                    _liveModels.value = client.listModels(baseUrl(), authHeader, isV2 = h.isV2)
                 }
                 return@withContext true
             }
@@ -326,7 +357,7 @@ class OpenCodeManager(
 
     override fun abort(sessionId: String) {
         val ocId = sessionMap[sessionId] ?: return
-        scope.launch { client.abortSession(baseUrl(), authHeader, ocId) }
+        scope.launch { client.abortSession(baseUrl(), authHeader, ocId, isV2 = serverIsV2) }
     }
 
     override suspend fun runTurn(
@@ -351,9 +382,8 @@ class OpenCodeManager(
         }
         syncConfig()
         val base = baseUrl()
-        val ocSid = sessionMap[sessionId] ?: client.createSession(base, authHeader, projectPath, "AgentMT Open").also {
-            sessionMap[sessionId] = it
-        }
+        val isV2 = serverIsV2
+        val agentMode = if (plan) "plan" else "build"
 
         // Map AgentMT provider/model ids to OpenCode providerID / modelID
         val ocPid = when {
@@ -365,6 +395,19 @@ class OpenCodeManager(
             modelId.removePrefix("opencode/")
         } else modelId
 
+        val ocSid = sessionMap[sessionId] ?: client.createSession(
+            baseUrl = base,
+            auth = authHeader,
+            directory = projectPath,
+            title = "AgentMT Open",
+            providerId = ocPid,
+            modelId = ocMid,
+            agentMode = agentMode,
+            isV2 = isV2,
+        ).also {
+            sessionMap[sessionId] = it
+        }
+
         val textMap = LinkedHashMap<String, String>()
         val reasonMap = LinkedHashMap<String, String>()
         val savedTools = HashSet<String>()
@@ -375,12 +418,21 @@ class OpenCodeManager(
         var done = false
         var turnError: String? = null
         val sseJob = scope.launch {
-            client.streamEvents(base, authHeader, projectPath).collect { ev ->
+            client.streamEvents(base, authHeader, projectPath, isV2 = isV2).collect { ev ->
                 when (ev) {
+                    is OpenCodeEvent.TextDelta -> if (ev.sessionId.isBlank() || ev.sessionId == ocSid) {
+                        textMap[ev.partId] = (textMap[ev.partId] ?: "") + ev.delta
+                        val combined = textMap.values.joinToString("\n\n")
+                        updateLive { it.copy(streamingText = combined, activeTool = null) }
+                    }
                     is OpenCodeEvent.TextPart -> if (ev.sessionId.isBlank() || ev.sessionId == ocSid) {
                         textMap[ev.partId] = ev.fullText
                         val combined = textMap.values.joinToString("\n\n")
                         updateLive { it.copy(streamingText = combined, activeTool = null) }
+                    }
+                    is OpenCodeEvent.ReasoningDelta -> if (ev.sessionId.isBlank() || ev.sessionId == ocSid) {
+                        reasonMap[ev.partId] = (reasonMap[ev.partId] ?: "") + ev.delta
+                        updateLive { it.copy(reasoning = reasonMap.values.joinToString("\n\n")) }
                     }
                     is OpenCodeEvent.ReasoningPart -> if (ev.sessionId.isBlank() || ev.sessionId == ocSid) {
                         reasonMap[ev.partId] = ev.fullText
@@ -429,7 +481,7 @@ class OpenCodeManager(
                             ApprovalAnswer.Always -> "always"
                             ApprovalAnswer.Deny -> "reject"
                         }
-                        runCatching { client.replyPermission(base, authHeader, ocSid, ev.permissionId, reply, projectPath) }
+                        runCatching { client.replyPermission(base, authHeader, ocSid, ev.permissionId, reply, projectPath, isV2 = isV2) }
                     }
                     is OpenCodeEvent.UsageUpdate -> if (ev.sessionId.isBlank() || ev.sessionId == ocSid) {
                         inTok = ev.input; outTok = ev.output; cachedTok = ev.cached
@@ -457,8 +509,9 @@ class OpenCodeManager(
                 text = userText,
                 providerId = ocPid,
                 modelId = ocMid,
-                agentMode = if (plan) "plan" else "build",
+                agentMode = agentMode,
                 variant = effort,
+                isV2 = isV2,
             )
             while (!done) {
                 checkStopped()
